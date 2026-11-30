@@ -37,6 +37,13 @@ don't run from `file://`).
   exercises per day, or reset a plan back to BEAST defaults — all in Setup.
 - **Diet targets**: calorie/macro targets driven off bodyweight and training
   phase (Lean/Bulk/Cut).
+- **Track tab**: a plank-hold timer with history/best time, and a simple
+  personal log (count + history) for another private metric — both behind
+  the app lock below.
+- **App lock**: a 4-digit code (default `4321`, changeable in Setup) gates
+  the whole app on every open. It's a casual screen lock, not encryption —
+  data in `localStorage` is still plain text to anyone with device/dev-tools
+  access.
 
 ## Files
 

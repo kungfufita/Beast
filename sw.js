@@ -1,5 +1,5 @@
 /* BEAST — service worker: app-shell caching so the installed PWA works offline. */
-const CACHE = 'beast-shell-v1';
+const CACHE = 'beast-shell-v2';
 const ASSETS = [
   './',
   './index.html',
