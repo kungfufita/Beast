@@ -168,6 +168,18 @@
   .prow .pv small{color:var(--muted2); font-weight:500;}
   .spark{height:36px; width:100%; margin-top:6px;}
 
+  /* exercise log table */
+  .tablewrap{overflow-x:auto; border-top:1px solid var(--line-soft); padding-top:10px;}
+  table.exlog{width:100%; border-collapse:collapse; font-size:12.5px;}
+  table.exlog th{text-align:left; font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted2); font-weight:700; padding:0 10px 8px 0; white-space:nowrap;}
+  table.exlog td{padding:8px 10px 8px 0; border-top:1px solid var(--line-soft); white-space:nowrap; font-family:'JetBrains Mono'; color:var(--text);}
+  table.exlog tr:first-child td{border-top:none;}
+  table.exlog td:first-child{color:var(--muted); font-family:'Inter'; font-weight:600; font-size:12px;}
+  table.exlog .trend{font-size:10px; margin-left:3px;}
+  table.exlog .trend.up{color:var(--pr);}
+  table.exlog .trend.down{color:#F43F5E;}
+  table.exlog .trend.same{color:var(--muted2);}
+
   /* setup */
   .frow{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:13px 0; border-bottom:1px solid var(--line-soft);}
   .frow:last-child{border-bottom:none;}
@@ -370,6 +382,12 @@
       <select id="prExercise" class="field" style="text-align:left; margin:8px 0; font-family:'Inter'; font-weight:600; font-size:13px;"></select>
       <svg class="spark" id="spark" viewBox="0 0 300 36" preserveAspectRatio="none"></svg>
       <div id="prReadout" class="mono" style="font-size:12px; color:var(--muted); margin-top:6px;"></div>
+      <div class="tablewrap" style="margin-top:14px;">
+        <table class="exlog">
+          <thead><tr><th>Date</th><th>Sets</th><th>Top</th></tr></thead>
+          <tbody id="exlogBody"></tbody>
+        </table>
+      </div>
     </div>
     <div class="card" style="margin-top:12px;">
       <div class="eyebrow" style="margin:0 0 6px;">Personal records</div>
@@ -658,6 +676,11 @@ function bestSet(id){ // heaviest weight ever, with reps at that weight
   h.forEach(s=>s.sets.forEach(st=>{ if(st.w!=null && (!best||st.w>best.w)) best={w:st.w,r:st.r}; }));
   return best;
 }
+function topSetOf(sets){ // heaviest weight within a single logged session
+  let best=null;
+  sets.forEach(s=>{ if(s.w!=null && (!best||s.w>best.w)) best={w:s.w,r:s.r}; });
+  return best;
+}
 function fmtSets(sets){ return sets.filter(s=>s.w!=null).map(s=>`${s.w}×${s.r}`).join('  '); }
 function volume(sets){ return sets.reduce((a,s)=> a + (s.w||0)*(s.r||0), 0); }
 
@@ -919,10 +942,12 @@ function renderStats(){
   if(!tracked.length){
     sel.innerHTML='<option>No lifts logged yet</option>';
     document.getElementById('spark').innerHTML=''; document.getElementById('prReadout').textContent='Log a workout to see progression.';
+    document.getElementById('exlogBody').innerHTML='';
   } else {
     sel.innerHTML = tracked.map(id=>`<option value="${id}">${exById(id).ex.n}</option>`).join('');
-    sel.onchange=()=>drawSpark(sel.value);
+    sel.onchange=()=>{ drawSpark(sel.value); renderExerciseLog(sel.value); };
     drawSpark(tracked[0]);
+    renderExerciseLog(tracked[0]);
   }
 
   // PR list
@@ -947,6 +972,24 @@ function drawSpark(id){
   let dots=pts.map((v,i)=>`<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${i===pts.length-1?2.6:1.6}" fill="${acc}"/>`).join('');
   svg.innerHTML = `<path d="${d}" fill="none" stroke="${acc}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>${dots}`;
   read.textContent = `${pts.length} sessions · from ${min} → ${max} ${S.profile.unit} top set`;
+}
+function renderExerciseLog(id){
+  const h = S.history[id]; // newest first
+  const body = document.getElementById('exlogBody');
+  if(!h || !h.length){ body.innerHTML=''; return; }
+  body.innerHTML = h.map((s,i)=>{
+    const top = topSetOf(s.sets);
+    const prev = h[i+1]; // one session earlier
+    const prevTop = prev ? topSetOf(prev.sets) : null;
+    let trend = '';
+    if(top && prevTop){
+      if(top.w > prevTop.w) trend = '<span class="trend up">▲</span>';
+      else if(top.w < prevTop.w) trend = '<span class="trend down">▼</span>';
+      else trend = '<span class="trend same">–</span>';
+    }
+    const dateFmt = new Date(s.date+'T00:00:00').toLocaleDateString(undefined,{month:'short', day:'numeric'});
+    return `<tr><td>${dateFmt}</td><td>${fmtSets(s.sets)}</td><td>${top?top.w+S.profile.unit+'×'+top.r:'—'}${trend}</td></tr>`;
+  }).join('');
 }
 
 /* ---- STATS: session history ---- */
